@@ -1,0 +1,108 @@
+name: Build NQV Trilith — Vivo X200 Pro
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "NQV-Trilith/**"
+      - ".github/workflows/build-nqv-trilith.yml"
+
+concurrency:
+  group: nqv-trilith-build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout NQV project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK, NDK and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install \
+            "platform-tools" "platforms;android-35" "build-tools;35.0.0" \
+            "ndk;29.0.14206865" "cmake;3.22.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Fetch Trilith v0.1.1 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v0.1.1 https://github.com/Kryvanta/Trilith.git "$RUNNER_TEMP/Trilith"
+
+      - name: Fetch and verify upstream LLVM/SPIR-V build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset="$RUNNER_TEMP/trilith-build-deps-arm64.tar.gz"
+          curl --fail --location --retry 3 \
+            "https://github.com/Kryvanta/Trilith/releases/download/build-deps/trilith-build-deps-arm64.tar.gz" \
+            --output "$asset"
+          printf '%s  %s\n' \
+            "7a053d269095e4874f3385ddae02090b7ed268651904132a76d2f3b304beadfc" "$asset" \
+            | sha256sum --check -
+          tar -xzf "$asset" -C "$RUNNER_TEMP"
+          test -d "$RUNNER_TEMP/llvm-spirv-android"
+          mkdir -p "$RUNNER_TEMP/Trilith/scratch/llvm-spirv-android"
+          cp -a "$RUNNER_TEMP/llvm-spirv-android/." \
+            "$RUNNER_TEMP/Trilith/scratch/llvm-spirv-android/"
+
+      - name: Apply NQV device profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 NQV-Trilith/patches/patch_upstream.py "$RUNNER_TEMP/Trilith"
+
+      - name: Build NQV Trilith APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/Trilith"
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug \
+            -PversionName="0.1.1-nqv.${GITHUB_RUN_NUMBER}" \
+            -PversionCode="${GITHUB_RUN_NUMBER}" \
+            2>&1 | tee "$RUNNER_TEMP/nqv-trilith-build.log"
+          cp app/build/outputs/apk/debug/app-debug.apk \
+            "$RUNNER_TEMP/NQV-Trilith-v0.1.1-vivo-x200-pro.apk"
+
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NQV-Trilith-APK
+          path: ${{ runner.temp }}/NQV-Trilith-v0.1.1-vivo-x200-pro.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NQV-Trilith-build-log
+          path: ${{ runner.temp }}/nqv-trilith-build.log
+          if-no-files-found: warn
+          retention-days: 14
