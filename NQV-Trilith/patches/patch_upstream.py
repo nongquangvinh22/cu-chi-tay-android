@@ -151,7 +151,7 @@ updates_path.write_text(updates, encoding="utf-8")
 replace_once(
     "app/src/main/java/dev/kryvanta/trilith/MainActivity.kt",
     "        header.addView(TextView(this).apply {\n            text = \"Trilith\"\n            textSize = 26f\n            typeface = Typeface.DEFAULT_BOLD\n            setTextColor(Desk.TEXT)\n        }, LinearLayout.LayoutParams(0, -2, 1f))",
-    "        val brandBlock = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n            addView(TextView(this@MainActivity).apply {\n                text = \"NQV Trilith ©\"\n                textSize = 26f\n                typeface = Typeface.DEFAULT_BOLD\n                setTextColor(Desk.TEXT)\n            })\n            addView(TextView(this@MainActivity).apply {\n                text = \"© Nông Quang Vinh\"\n                textSize = 10f\n                setTextColor(Desk.DIM)\n            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2f) })\n        }\n        header.addView(brandBlock, LinearLayout.LayoutParams(0, -2, 1f))",
+    "        val brandBlock = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n            addView(TextView(this@MainActivity).apply {\n                text = android.text.SpannableString(\"NQV Trilith ©\").apply { val mark = indexOf(\"©\"); setSpan(android.text.style.RelativeSizeSpan(0.55f), mark, mark + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }\n                textSize = 26f\n                typeface = Typeface.DEFAULT_BOLD\n                setTextColor(Desk.TEXT)\n            })\n            addView(TextView(this@MainActivity).apply {\n                text = \"© Nông Quang Vinh\"\n                textSize = 10f\n                setTextColor(Desk.DIM)\n            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2f) })\n        }\n        header.addView(brandBlock, LinearLayout.LayoutParams(0, -2, 1f))",
 )
 old_about = """        updateCard.addView(TextView(this).apply {
             text = "NQV Trilith © ${AppUpdates.version(this@MainActivity)}"
@@ -166,6 +166,7 @@ new_about = old_about + """
             setTextColor(Desk.DIM)
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4f) })"""
 replace_once("app/src/main/java/dev/kryvanta/trilith/MainActivity.kt", old_about, new_about)
+replace_once("app/src/main/java/dev/kryvanta/trilith/MainActivity.kt", "text = \"NQV Trilith © ${AppUpdates.version(this@MainActivity)}\"", "text = android.text.SpannableString(\"NQV Trilith © ${AppUpdates.version(this@MainActivity)}\").apply { val mark = indexOf(\"©\"); setSpan(android.text.style.RelativeSizeSpan(0.60f), mark, mark + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }")
 
 # Translate all app-authored interface, status, dialog, notification and error strings.
 # Missing optional entries are reported rather than silently assumed to be translated.
@@ -411,7 +412,7 @@ checks = {
     "missing-config RAM fallback": "return 6144" in config_source,
     "new-Mac RAM is saved": 'File(macDir, "ram-mb").writeText("$ramMb\\n")' in installer_source,
     "service RAM fallback": "intent.getIntExtra(EXTRA_RAM, 6144)" in service_source,
-    "main title": 'text = "NQV Trilith ©"' in main_source,
+    "main title and small © mark": 'android.text.SpannableString("NQV Trilith ©")' in main_source,
     "main and Config/About copyright": main_source.count('text = "© Nông Quang Vinh"') >= 2,
     "localized tab names": all(x in main_source for x in ['"Máy Mac"', '"Tải macOS"', '"Cấu hình"']),
     "localized NO DISK status": '"CHƯA CÓ Ổ ĐĨA"' in main_source,
