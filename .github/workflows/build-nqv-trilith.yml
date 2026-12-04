@@ -121,10 +121,10 @@ jobs:
           SHA="$(sha256sum "$APK" | awk '{print $1}')"
           {
             echo "## NQV Trilith APK verification"
-            echo "- APK: `$(basename "$APK")`"
+            echo "- APK: $(basename "$APK")"
             echo "- Size: $SIZE bytes"
-            echo "- SHA-256: `$SHA`"
-            echo "- Libraries: `libtrilith.so`, `libair2spv.so` present under `lib/arm64-v8a/`"
+            echo "- SHA-256: $SHA"
+            echo "- Libraries: libtrilith.so and libair2spv.so present under lib/arm64-v8a/"
             echo "- Device defaults: 6 CPU, 6144 MB RAM, 1024×640, 30 Hz guest vblank"
           } >> "$GITHUB_STEP_SUMMARY"
 
