@@ -215,7 +215,7 @@ translate_file(main, {
     '"Shader compiler: On-device Metal → SPIR-V ($shaders cached)"': '"Trình biên dịch Shader: Metal → SPIR-V trên thiết bị ($shaders mục đã lưu đệm)"',
     '"Vulkan shader cache: $shaders translated libraries"': '"Bộ đệm Shader Vulkan: $shaders thư viện đã chuyển đổi"',
     '"Run Engine Self-Test"': '"Chạy tự kiểm tra bộ máy ảo"',
-    '"Updates"': '"Cập nhật"',
+    '"Updates"': '"Giới thiệu & cập nhật"',
     '"NQV Trilith © ${AppUpdates.version(this@MainActivity)}"': '"NQV Trilith © ${AppUpdates.version(this@MainActivity)}"',
     '"Update to ${r.version}"': '"Cập nhật lên ${r.version}"',
     '"Check for updates"': '"Kiểm tra bản cập nhật"',
@@ -366,6 +366,7 @@ translate_file(session, {
 })
 
 translate_file(updates, {
+    '"OK"': '"Đóng"',
     '"Check for updates"': '"Kiểm tra bản cập nhật"',
     '"Send report"': '"Gửi báo cáo"',
     '"Could not reach GitHub. Try again later."': '"Không thể kết nối GitHub. Hãy thử lại sau."',
@@ -392,6 +393,13 @@ translate_file(service, {
     '"CPUs paused to save battery and RAM. Tap to resume."': '"CPU ảo đã tạm dừng để tiết kiệm pin và RAM. Chạm để tiếp tục."',
     '"Tap to open display"': '"Chạm để mở màn hình"',
 })
+
+# Use Vietnamese month names in the Mac activity date label.
+replace_once(
+    config,
+    'SimpleDateFormat("d MMM", Locale.US)',
+    'SimpleDateFormat("d MMM", Locale("vi", "VN"))',
+)
 
 # Source-level acceptance checks: guest RAM is 6144 MB; restore RAM is a separate DFU-only cap.
 config_source = (root / config).read_text(encoding="utf-8")
