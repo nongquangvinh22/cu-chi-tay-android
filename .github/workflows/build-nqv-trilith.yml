@@ -25,10 +25,28 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Restore stable NQV debug signing key
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.android/debug.keystore
           key: nqv-trilith-debug-signing-v1
+
+      - name: Create stable debug signing key when cache is empty
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          if [[ ! -s "$HOME/.android/debug.keystore" ]]; then
+            keytool -genkeypair -noprompt \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA -keysize 2048 -validity 10000
+            echo "Created first NQV debug signing key; it will be persisted by Actions cache."
+          else
+            echo "Restored the previous NQV debug signing key from Actions cache."
+          fi
 
       - name: Set up Java 17
         uses: actions/setup-java@v6
