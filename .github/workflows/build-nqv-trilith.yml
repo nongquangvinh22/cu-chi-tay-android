@@ -70,7 +70,7 @@ jobs:
           cp -a "$RUNNER_TEMP/llvm-spirv-android/." \
             "$RUNNER_TEMP/Trilith/scratch/llvm-spirv-android/"
 
-      - name: Apply NQV device profile
+      - name: Apply NQV Vivo X200 Pro profile
         shell: bash
         run: |
           set -euo pipefail
@@ -89,7 +89,46 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk \
             "$RUNNER_TEMP/NQV-Trilith-v0.1.1-vivo-x200-pro.apk"
 
-      - name: Upload APK
+      - name: Verify APK and required ARM64 libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$RUNNER_TEMP/NQV-Trilith-v0.1.1-vivo-x200-pro.apk"
+          test -s "$APK"
+          python3 - "$APK" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          apk = Path(sys.argv[1])
+          required = {
+              "lib/arm64-v8a/libtrilith.so",
+              "lib/arm64-v8a/libair2spv.so",
+          }
+          with zipfile.ZipFile(apk) as zf:
+              names = set(zf.namelist())
+              missing = sorted(required - names)
+              if missing:
+                  raise SystemExit("APK is missing required libraries: " + ", ".join(missing))
+              print("APK:", apk.name)
+              print("Size:", apk.stat().st_size, "bytes")
+              print("Required libraries: OK")
+              for name in sorted(required):
+                  info = zf.getinfo(name)
+                  print(f"{name}: {info.file_size} bytes")
+          PY
+          SIZE="$(stat -c '%s' "$APK")"
+          SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          {
+            echo "## NQV Trilith APK verification"
+            echo "- APK: `$(basename "$APK")`"
+            echo "- Size: $SIZE bytes"
+            echo "- SHA-256: `$SHA`"
+            echo "- Libraries: `libtrilith.so`, `libair2spv.so` present under `lib/arm64-v8a/`"
+            echo "- Device defaults: 6 CPU, 6144 MB RAM, 1024×640, 30 Hz guest vblank"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
