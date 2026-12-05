@@ -27,6 +27,15 @@ def replace_block_once(relative_path: str, old: str, new: str) -> None:
     replace_once(relative_path, old, new)
 
 
+# Align the upstream wrapper with AGP 8.7.x's documented Gradle baseline.
+# Gradle 9.7.1 was emitting internal AGP deprecation notices while this app still
+# pins AGP 8.7.3 / KGP 2.0.21. Gradle 8.9 is the minimum required by AGP 8.7.
+replace_once(
+    "gradle/wrapper/gradle-wrapper.properties",
+    r"distributionUrl=https\\://services.gradle.org/distributions/gradle-9.7.1-bin.zip",
+    r"distributionUrl=https\\://services.gradle.org/distributions/gradle-8.9-bin.zip",
+)
+
 # Keep the Kotlin/NDK namespace intact for JNI symbols; only give the installed
 # Android package its own ID so it can coexist with the upstream Trilith APK.
 replace_once(
@@ -507,7 +516,9 @@ service_source = (root / service).read_text(encoding="utf-8")
 keys_source = (root / "app/src/main/java/dev/kryvanta/trilith/Keys.kt").read_text(encoding="utf-8")
 core_source = (root / "app/src/main/java/dev/kryvanta/trilith/TrilithCore.kt").read_text(encoding="utf-8")
 presentation_source = (root / "app/src/main/java/dev/kryvanta/trilith/MacPresentation.kt").read_text(encoding="utf-8")
+gradle_wrapper_source = (root / "gradle/wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
 checks = {
+    "Gradle wrapper matches AGP 8.7 baseline": "gradle-8.9-bin.zip" in gradle_wrapper_source,
     "new-Mac selector default": "private var installRamMb = 6144" in main_source,
     "missing-config RAM fallback": "return 6144" in config_source,
     "new-Mac RAM is saved": 'File(macDir, "ram-mb").writeText("$ramMb\\n")' in installer_source,
