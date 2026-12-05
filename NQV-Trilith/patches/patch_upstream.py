@@ -402,6 +402,103 @@ replace_once(
     'SimpleDateFormat("d MMM", Locale("vi", "VN"))',
 )
 
+
+# Make the phone's explicit Fullscreen control enter real immersive mode.
+# The external Presentation already uses Theme_DeviceDefault_NoActionBar_Fullscreen.
+main_activity = "app/src/main/java/dev/kryvanta/trilith/MainActivity.kt"
+old_bar_block = """    @Suppress("DEPRECATION")
+    private fun setBarColors(status: Int, navigation: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        window.statusBarColor = status
+        window.navigationBarColor = navigation
+    }
+"""
+new_bar_block = old_bar_block + """
+    private var immersiveBarsRequested = false
+
+    /**
+     * The explicit Fullscreen control hides status/navigation bars on the phone.
+     * Android can temporarily reveal them with an edge swipe, then hides them again.
+     */
+    private fun setImmersiveSystemBars(hide: Boolean, force: Boolean = false) {
+        if (!force && immersiveBarsRequested == hide) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val controller = window.insetsController ?: return
+            val bars = WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()
+            if (hide) {
+                controller.systemBarsBehavior =
+                    android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(bars)
+            } else {
+                controller.show(bars)
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (hide) (
+                View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                ) else View.SYSTEM_UI_FLAG_VISIBLE
+        }
+        immersiveBarsRequested = hide
+    }
+"""
+replace_once(main_activity, old_bar_block, new_bar_block)
+
+replace_once(
+    main_activity,
+    """    private fun switchToScreen(next: Screen) {
+        currentScreen = next
+""",
+    """    private fun switchToScreen(next: Screen) {
+        currentScreen = next
+        if (next == Screen.HUB) setImmersiveSystemBars(false)
+""",
+)
+
+replace_once(
+    main_activity,
+    """        val availW = (rw - insetLeft - insetRight).coerceAtLeast(1)
+        val availH = (rh - insetTop - insetBottom).coerceAtLeast(1)
+""",
+    """        setImmersiveSystemBars(fullscreenZoom && !keyboardOpen)
+        val availW = (rw - insetLeft - insetRight).coerceAtLeast(1)
+        val availH = (rh - insetTop - insetBottom).coerceAtLeast(1)
+""",
+)
+
+replace_once(
+    main_activity,
+    """    override fun onStop() {
+        visible = false
+""",
+    """    override fun onStop() {
+        setImmersiveSystemBars(false)
+        visible = false
+""",
+)
+
+replace_once(
+    main_activity,
+    """    override fun onResume() {
+        super.onResume()
+        AppUpdates.checkIfDue(this)
+    }
+""",
+    """    override fun onResume() {
+        super.onResume()
+        setImmersiveSystemBars(
+            currentScreen == Screen.SESSION && fullscreenZoom && !keyboardOpen,
+            force = true
+        )
+        AppUpdates.checkIfDue(this)
+    }
+""",
+)
+
 # Source-level acceptance checks: guest RAM is 6144 MB; restore RAM is a separate DFU-only cap.
 config_source = (root / config).read_text(encoding="utf-8")
 main_source = (root / main).read_text(encoding="utf-8")
@@ -416,6 +513,9 @@ checks = {
     "main and Config/About copyright": main_source.count('text = "© Nông Quang Vinh"') >= 2,
     "localized tab names": all(x in main_source for x in ['"Máy Mac"', '"Tải macOS"', '"Cấu hình"']),
     "localized NO DISK status": '"CHƯA CÓ Ổ ĐĨA"' in main_source,
+    "phone immersive bars controller": "private fun setImmersiveSystemBars" in main_source,
+    "Fullscreen updates Android system bars": "setImmersiveSystemBars(fullscreenZoom && !keyboardOpen)" in main_source,
+    "external display fullscreen Presentation": "Theme_DeviceDefault_NoActionBar_Fullscreen" in (root / "app/src/main/java/dev/kryvanta/trilith/MacPresentation.kt").read_text(encoding="utf-8"),
 }
 failed = [name for name, ok in checks.items() if not ok]
 if failed:
