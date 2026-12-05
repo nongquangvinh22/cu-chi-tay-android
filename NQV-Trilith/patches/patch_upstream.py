@@ -508,6 +508,71 @@ replace_once(
 """,
 )
 
+
+# Explicit Fullscreen uses center-crop scaling to fill the phone viewport; normal workspace fits.
+replace_once(
+    main_activity,
+    """    private fun updateSurfaceChildSize(containerW: Int, containerH: Int, aspect: Float) {
+        if (containerW <= 0 || containerH <= 0) return
+        val gw = if (guestW > 0) guestW.toFloat() else aspect * 1000f
+        val gh = if (guestH > 0) guestH.toFloat() else 1000f
+        val scale = min(containerW / gw, containerH / gh)
+        val tw = (gw * scale).roundToInt().coerceAtLeast(1)
+        val th = (gh * scale).roundToInt().coerceAtLeast(1)
+        val lp = screen.layoutParams
+        if (lp == null || lp.width != tw || lp.height != th) {
+            screen.layoutParams = FrameLayout.LayoutParams(tw, th, Gravity.CENTER)
+        }
+    }
+""",
+    """    private fun updateSurfaceChildSize(containerW: Int, containerH: Int, aspect: Float, fill: Boolean) {
+        if (containerW <= 0 || containerH <= 0) return
+        val gw = if (guestW > 0) guestW.toFloat() else aspect * 1000f
+        val gh = if (guestH > 0) guestH.toFloat() else 1000f
+        // Fit preserves the whole desktop; explicit Fullscreen fills the phone viewport by
+        // center-cropping guest edges instead of leaving black bars.
+        val scale = if (fill) maxOf(containerW / gw, containerH / gh)
+            else min(containerW / gw, containerH / gh)
+        val tw = (gw * scale).roundToInt().coerceAtLeast(1)
+        val th = (gh * scale).roundToInt().coerceAtLeast(1)
+        val lp = screen.layoutParams
+        if (lp == null || lp.width != tw || lp.height != th) {
+            screen.layoutParams = FrameLayout.LayoutParams(tw, th, Gravity.CENTER)
+        }
+    }
+""",
+)
+replace_once(main_activity, "updateSurfaceChildSize(availW, dispH, aspect)", "updateSurfaceChildSize(availW, dispH, aspect, fullscreenZoom)")
+replace_once(main_activity, "updateSurfaceChildSize(colW, desiredScreenH, aspect)", "updateSurfaceChildSize(colW, desiredScreenH, aspect, false)")
+
+# Android may suppress the soft IME while a physical keyboard is connected.
+replace_once(
+    main_activity,
+    "            imm.showSoftInput(typing, InputMethodManager.SHOW_IMPLICIT)",
+    """            typing.setShowSoftInputOnFocus(true)
+            // Force the phone IME even when Vivo's screen-sharing session exposes a hardware keyboard.
+            imm.showSoftInput(typing, InputMethodManager.SHOW_FORCED)""",
+)
+replace_once(
+    main_activity,
+    'addTool(DeskIcons.Kind.KEYBOARD, "Keyboard")',
+    'addTool(DeskIcons.Kind.KEYBOARD, "Show on-screen keyboard")',
+)
+
+# Show persisted VM configuration and active vCPU count in Details, including older Macs.
+session = "app/src/main/java/dev/kryvanta/trilith/SessionOverlay.kt"
+replace_once(
+    session,
+    """            "Status" to phase,
+            "CPUs" to "${if (stats.size > 1) stats[1] else config.cpus()} active",
+            "Translated blocks" to "${if (stats.isNotEmpty()) stats[0] else 0}",""",
+    """            "Status" to phase,
+            "CPU requested" to "${config.cpus()} vCPU",
+            "CPU active" to "${if (stats.size > 1) stats[1] else "unknown"}",
+            "RAM requested" to "${config.ramMb()} MB",
+            "Translated blocks" to "${if (stats.isNotEmpty()) stats[0] else 0}",""",
+)
+
 # Source-level acceptance checks: guest RAM is 6144 MB; restore RAM is a separate DFU-only cap.
 config_source = (root / config).read_text(encoding="utf-8")
 main_source = (root / main).read_text(encoding="utf-8")
@@ -529,6 +594,10 @@ checks = {
     "localized NO DISK status": '"CHƯA CÓ Ổ ĐĨA"' in main_source,
     "phone immersive bars controller": "private fun setImmersiveSystemBars" in main_source,
     "Fullscreen updates Android system bars": "setImmersiveSystemBars(fullscreenZoom && !keyboardOpen)" in main_source,
+    "fullscreen fill/crop rendering": "maxOf(containerW / gw, containerH / gh)" in main_source,
+    "soft keyboard forced with hardware keyboard attached": "InputMethodManager.SHOW_FORCED" in main_source,
+    "explicit on-screen keyboard control": '"Show on-screen keyboard"' in main_source,
+    "VM CPU/RAM visible in Details": '"RAM requested" to "${config.ramMb()} MB"' in (root / "app/src/main/java/dev/kryvanta/trilith/SessionOverlay.kt").read_text(encoding="utf-8"),
     "external display fullscreen Presentation": "Theme_DeviceDefault_NoActionBar_Fullscreen" in presentation_source,
     "physical Android keyboard reaches Activity": "e.device?.isVirtual == false" in main_source and "Keys.fromEvent(e)" in main_source,
     "hardware keyboard scan-code mapping": "if (e.scanCode in 1..255) return e.scanCode" in keys_source,
