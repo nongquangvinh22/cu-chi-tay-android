@@ -555,7 +555,7 @@ replace_once(
 )
 replace_once(
     main_activity,
-    'addTool(DeskIcons.Kind.KEYBOARD, "Keyboard")',
+    'addTool(DeskIcons.Kind.KEYBOARD, "Bàn phím")',
     'addTool(DeskIcons.Kind.KEYBOARD, "Show on-screen keyboard")',
 )
 
