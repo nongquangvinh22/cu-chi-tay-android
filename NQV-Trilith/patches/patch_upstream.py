@@ -564,7 +564,7 @@ session = "app/src/main/java/dev/kryvanta/trilith/SessionOverlay.kt"
 replace_once(
     session,
     """            "Status" to phase,
-            "CPUs" to "${if (stats.size > 1) stats[1] else config.cpus()} active",
+            "CPU" to "${if (stats.size > 1) stats[1] else config.cpus()} active",
             "Translated blocks" to "${if (stats.isNotEmpty()) stats[0] else 0}",""",
     """            "Status" to phase,
             "CPU requested" to "${config.cpus()} vCPU",
