@@ -9,6 +9,7 @@ Phạm vi rà soát: log GitHub Actions của bản `v0.1.1-nqv.12`, build trên
 | `-Wsign-compare` | 10 | `app/src/main/cpp/third_party/lzfse/` của Trilith upstream | Giữ nguyên, ghi nhận và theo dõi |
 | Gradle multi-string dependency notation | 2 ở log dùng Gradle 9.7.1 | Nội bộ AGP 8.7.3, `LintFromMaven.from()` | Đã căn Gradle wrapper về 8.9; kiểm tra lại ở build mới |
 | Gradle Project object dependency notation | 2 ở log dùng Gradle 9.7.1 | Nội bộ AGP 8.7.3, `VariantDependenciesBuilder.build()` | Đã căn Gradle wrapper về 8.9; kiểm tra lại ở build mới |
+| Java Bean boolean-property notation | 3 ở log dùng Gradle 9.7.1 | Nội bộ AGP 8.7.3: `crunchPngs`, `useProguard`, `wearAppUnbundled` | Đã căn Gradle wrapper về 8.9; kiểm tra lại ở build mới |
 | Cảnh báo từ Kotlin/Java do NQV thêm | 0 | Mã NQV | Không có |
 | Cảnh báo do script CI NQV gây ra | 0 | `.github/workflows/build-nqv-trilith.yml` | Không có |
 
@@ -31,7 +32,7 @@ Tất cả đều thuộc mã vendored upstream tại `app/src/main/cpp/third_pa
 
 Đây là cảnh báo compiler về so sánh signed/unsigned. Trong log hiện có, chúng không làm build thất bại và không xuất hiện fatal error; chúng là cảnh báo mức thấp từ code LZFSE được đóng gói trong upstream. Tuy nhiên, không nên khẳng định rằng mọi phép so sánh signed/unsigned đều an toàn trong mọi đầu vào. Việc đổi kiểu biến hoặc ép kiểu mà không kiểm chứng giới hạn dữ liệu có thể thay đổi hành vi giải mã. Vì vậy NQV không sửa bừa các file third-party. Cách xử lý đúng là giữ nguyên, ghi nhận nguồn và chỉ nhận bản sửa từ upstream hoặc một bản vá có kiểm thử riêng.
 
-## 3. Bốn cảnh báo Gradle đã thấy trong log cũ
+## 3. Bảy cảnh báo Gradle đã thấy trong log Gradle 9.7.1
 
 ### 3.1 Hai cảnh báo multi-string notation
 
@@ -45,13 +46,22 @@ Thông báo: `Using a Project object as a dependency notation has been deprecate
 
 Stack trace trỏ tới `com.android.build.gradle.internal.dependency.VariantDependenciesBuilder.build(VariantDependenciesBuilder.kt:327)`, cũng nằm trong Android Gradle Plugin. Không phải workflow NQV truyền một đối tượng Project làm dependency.
 
-### 3.3 Phần CI do NQV kiểm soát và biện pháp căn chỉnh
+### 3.3 Ba cảnh báo Java Bean boolean-property
 
-Nguồn gốc chính của bốn thông báo không phải dependency do NQV khai báo, mà là các API nội bộ AGP bị Gradle 9.7.1 báo deprecation. Tuy vậy, NQV có quyền chọn wrapper Gradle trong bản build CI. AGP 8.7 yêu cầu tối thiểu Gradle 8.9; wrapper upstream v0.1.1 lại trỏ tới Gradle 9.7.1. Đây là điểm lệch phiên bản trong build pipeline cần căn chỉnh.
+Gradle 9.7.1 cũng báo deprecation cho ba thuộc tính boolean mà AGP 8.7.3 công bố bằng getter dạng `is-`:
+- `crunchPngs` trên `BuildType`
+- `useProguard` trên `BuildType`
+- `wearAppUnbundled` trên `ApplicationVariantImpl`
 
-Bản vá NQV hiện ghi đè URL wrapper của checkout CI sang **Gradle 8.9**, tương ứng baseline AGP 8.7.3. KGP 2.0.21 có hỗ trợ Gradle 8.7–8.10 ngoài dải fully-supported; dự án này không dùng Kotlin Multiplatform nên ngoại lệ `withJava()` ở KMP không áp dụng. Build tiếp theo sẽ kiểm chứng xem các thông báo AGP có biến mất hay không.
+Stack trace cho thấy các lớp nội bộ `com.android.build.gradle.internal.dsl.BuildType` và `com.android.build.api.variant.impl.ApplicationVariantImpl`; không phải thuộc tính hay dependency do NQV khai báo.
 
-- Nếu Gradle 8.9 không còn hai nhóm warning, ghi nhận chúng đã được giải quyết bằng căn phiên bản CI.
+### 3.4 Phần CI do NQV kiểm soát và biện pháp căn chỉnh
+
+Nguồn gốc của cả bảy thông báo là API nội bộ AGP bị Gradle 9.7.1 báo deprecation, không phải dependency do NQV thêm. Tuy vậy, NQV có quyền chọn wrapper Gradle trong CI. AGP 8.7 yêu cầu tối thiểu Gradle 8.9; wrapper upstream v0.1.1 lại trỏ tới Gradle 9.7.1. Đây là điểm lệch phiên bản trong build pipeline cần căn chỉnh.
+
+Bản vá NQV ghi đè URL wrapper của checkout CI sang **Gradle 8.9**, tương ứng baseline AGP 8.7.3. KGP 2.0.21 hỗ trợ Gradle 8.7–8.10 với một ngoại lệ liên quan Kotlin Multiplatform; dự án này không dùng Kotlin Multiplatform nên ngoại lệ `withJava()` ở KMP không áp dụng. Build sau khi căn chỉnh sẽ cho biết các thông báo AGP có biến mất hay không.
+
+- Nếu Gradle 8.9 không còn các warning này, ghi nhận chúng đã được giải quyết bằng căn phiên bản CI.
 - Nếu vẫn còn, tiếp tục phân loại chúng là cảnh báo API nội bộ AGP; không giả vờ chúng đã biến mất và không thêm dependency giả tạo.
 - Không chuyển sang AGP 9 trong bản vá này: AGP 9 bật built-in Kotlin và yêu cầu chuyển đổi plugin Kotlin, là một đợt migration riêng.
 
@@ -66,4 +76,4 @@ Tham khảo chính thức:
 
 Workflow kiểm tra fatal error, task failure, lỗi resolve dependency và một nhóm cảnh báo C/C++ mức cao. Nó đồng thời in riêng số lượng cảnh báo LZFSE, hai nhóm cảnh báo AGP và cảnh báo compiler chưa phân loại. Cảnh báo upstream đã biết không bị che giấu; cảnh báo mới không thuộc nhóm đã biết cần được rà soát trước khi phát hành.
 
-**Kết luận:** 10 cảnh báo signed/unsigned thuộc LZFSE upstream và được giữ nguyên. Bốn thông báo Gradle xuất phát từ API nội bộ AGP; NQV đã sửa điểm lệch wrapper do CI kiểm soát bằng cách dùng Gradle 8.9 cho AGP 8.7.3. Chỉ sau khi log build mới xác nhận mới kết luận nhóm warning Gradle đã hết.
+**Kết luận:** 10 cảnh báo signed/unsigned thuộc LZFSE upstream và được giữ nguyên. Bảy thông báo Gradle xuất phát từ API nội bộ AGP trong log chạy Gradle 9.7.1. NQV đã sửa điểm lệch wrapper do CI kiểm soát bằng cách dùng Gradle 8.9 cho AGP 8.7.3. Chỉ sau khi log build mới xác nhận mới kết luận nhóm warning Gradle đã hết.
