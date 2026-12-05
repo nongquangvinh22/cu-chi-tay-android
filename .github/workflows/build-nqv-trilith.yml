@@ -185,6 +185,9 @@ jobs:
           ]
           gradle_multi_string = [line for line in lines if "Declaring dependencies using multi-string notation has been deprecated" in line]
           gradle_project_notation = [line for line in lines if "Using a Project object as a dependency notation has been deprecated" in line]
+          gradle_boolean_property = [line for line in lines if "is-'" in line and "property using an 'is-' method" in line and "has been deprecated" in line]
+          known_gradle_deprecations = gradle_multi_string + gradle_project_notation + gradle_boolean_property
+          other_gradle_deprecations = [line for line in lines if "has been deprecated" in line and line not in known_gradle_deprecations]
           unclassified_compiler_warnings = [line for line in ordinary if line not in lzfse_sign_compare]
           if failures:
               print("Build-log quality gate FAILED:")
@@ -194,6 +197,8 @@ jobs:
           print(f"Known upstream LZFSE -Wsign-compare instances: {len(lzfse_sign_compare)}")
           print(f"Android Gradle Plugin multi-string notices: {len(gradle_multi_string)}")
           print(f"Android Gradle Plugin Project-notation notices: {len(gradle_project_notation)}")
+          print(f"Android Gradle Plugin Groovy boolean-property notices: {len(gradle_boolean_property)}")
+          print(f"Other Gradle deprecation notices requiring review: {len(other_gradle_deprecations)}")
           print(f"Unclassified compiler warnings requiring review: {len(unclassified_compiler_warnings)}")
           PY
 
