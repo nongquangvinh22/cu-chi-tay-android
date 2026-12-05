@@ -76,4 +76,19 @@ Tham khảo chính thức:
 
 Workflow kiểm tra fatal error, task failure, lỗi resolve dependency và một nhóm cảnh báo C/C++ mức cao. Nó đồng thời in riêng số lượng cảnh báo LZFSE, hai nhóm cảnh báo AGP và cảnh báo compiler chưa phân loại. Cảnh báo upstream đã biết không bị che giấu; cảnh báo mới không thuộc nhóm đã biết cần được rà soát trước khi phát hành.
 
-**Kết luận:** 10 cảnh báo signed/unsigned thuộc LZFSE upstream và được giữ nguyên. Bảy thông báo Gradle xuất phát từ API nội bộ AGP trong log chạy Gradle 9.7.1. NQV đã sửa điểm lệch wrapper do CI kiểm soát bằng cách dùng Gradle 8.9 cho AGP 8.7.3. Chỉ sau khi log build mới xác nhận mới kết luận nhóm warning Gradle đã hết.
+## 4. Kết quả xác minh sau khi căn wrapper — GitHub Actions build #24
+
+Bản vá NQV đổi URL Gradle wrapper của checkout CI từ 9.7.1 về **8.9**, là baseline tối thiểu được Android công bố cho AGP 8.7.3. Build #24 (commit `b28586dff5c01598727429244537770405d303ae`) chạy thành công và quality gate in ra:
+
+| Nhóm cảnh báo | Số lượng sau căn chỉnh |
+|---|---:|
+| LZFSE upstream `-Wsign-compare` | **10** |
+| AGP multi-string dependency notation | **0** |
+| AGP Project-object dependency notation | **0** |
+| AGP Groovy boolean-property notation | **0** |
+| Gradle deprecation notices khác | **0** |
+| Compiler warning chưa phân loại | **0** |
+
+Log không còn dòng `has been deprecated` từ AGP/Gradle. Có một thông báo `##[notice]` do action `gradle/actions/setup-gradle@v6` phát ra, nhắc rằng Gradle 8.9 không phải phiên bản mới nhất. Đây là advisory từ action, không phải compiler warning, không làm build thất bại và không phải cảnh báo dependency. Giữ Gradle 8.9 ở bản này để khớp với AGP 8.7.3 / KGP 2.0.21 thay vì nâng cấp build-system ngoài phạm vi.
+
+**Kết luận:** đã xử lý được nhóm cảnh báo cấu hình Gradle thuộc pipeline NQV bằng cách căn wrapper tương thích; chỉ còn 10 `-Wsign-compare` từ mã LZFSE upstream. Các file LZFSE vẫn nguyên vẹn, không có suppress flag, và CI không bỏ qua warning.
