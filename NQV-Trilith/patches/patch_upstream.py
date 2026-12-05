@@ -504,6 +504,9 @@ config_source = (root / config).read_text(encoding="utf-8")
 main_source = (root / main).read_text(encoding="utf-8")
 installer_source = (root / installer).read_text(encoding="utf-8")
 service_source = (root / service).read_text(encoding="utf-8")
+keys_source = (root / "app/src/main/java/dev/kryvanta/trilith/Keys.kt").read_text(encoding="utf-8")
+core_source = (root / "app/src/main/java/dev/kryvanta/trilith/TrilithCore.kt").read_text(encoding="utf-8")
+presentation_source = (root / "app/src/main/java/dev/kryvanta/trilith/MacPresentation.kt").read_text(encoding="utf-8")
 checks = {
     "new-Mac selector default": "private var installRamMb = 6144" in main_source,
     "missing-config RAM fallback": "return 6144" in config_source,
@@ -515,7 +518,10 @@ checks = {
     "localized NO DISK status": '"CHƯA CÓ Ổ ĐĨA"' in main_source,
     "phone immersive bars controller": "private fun setImmersiveSystemBars" in main_source,
     "Fullscreen updates Android system bars": "setImmersiveSystemBars(fullscreenZoom && !keyboardOpen)" in main_source,
-    "external display fullscreen Presentation": "Theme_DeviceDefault_NoActionBar_Fullscreen" in (root / "app/src/main/java/dev/kryvanta/trilith/MacPresentation.kt").read_text(encoding="utf-8"),
+    "external display fullscreen Presentation": "Theme_DeviceDefault_NoActionBar_Fullscreen" in presentation_source,
+    "physical Android keyboard reaches Activity": "e.device?.isVirtual == false" in main_source and "Keys.fromEvent(e)" in main_source,
+    "hardware keyboard scan-code mapping": "if (e.scanCode in 1..255) return e.scanCode" in keys_source,
+    "hardware keyboard reaches native VM key API": "external fun key(code: Int, down: Boolean)" in core_source,
 }
 failed = [name for name, ok in checks.items() if not ok]
 if failed:
