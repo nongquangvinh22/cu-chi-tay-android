@@ -179,12 +179,22 @@ jobs:
           )
           failures = [line for line in lines if fatal.search(line) or severe_warning.search(line)]
           ordinary = [line for line in lines if "warning:" in line.lower()]
+          lzfse_sign_compare = [
+              line for line in lines
+              if "warning:" in line.lower() and "-Wsign-compare" in line and "/third_party/lzfse/" in line
+          ]
+          gradle_multi_string = [line for line in lines if "Declaring dependencies using multi-string notation has been deprecated" in line]
+          gradle_project_notation = [line for line in lines if "Using a Project object as a dependency notation has been deprecated" in line]
+          unclassified_compiler_warnings = [line for line in ordinary if line not in lzfse_sign_compare]
           if failures:
               print("Build-log quality gate FAILED:")
               print("\n".join(failures))
               raise SystemExit(1)
-          print(f"Build-log quality gate: no fatal errors or selected high-severity compiler warnings.")
-          print(f"Ordinary compiler warnings (reviewed, non-fatal): {len(ordinary)}")
+          print("Build-log quality gate: no fatal errors or selected high-severity compiler warnings.")
+          print(f"Known upstream LZFSE -Wsign-compare instances: {len(lzfse_sign_compare)}")
+          print(f"Android Gradle Plugin multi-string notices: {len(gradle_multi_string)}")
+          print(f"Android Gradle Plugin Project-notation notices: {len(gradle_project_notation)}")
+          print(f"Unclassified compiler warnings requiring review: {len(unclassified_compiler_warnings)}")
           PY
 
           SIZE="$(stat -c '%s' "$APK")"
@@ -198,6 +208,7 @@ jobs:
             echo "- Libraries: libtrilith.so and libair2spv.so present under lib/arm64-v8a/"
             echo "- Device defaults: 6 CPU, 6144 MB RAM, 1024×640, 30 Hz guest vblank"
             echo "- Physical Vivo CPU/JIT/Vulkan and runtime smoothness: NOT tested by CI; requires the real phone."
+            echo "- Warning audit: report upstream LZFSE and AGP notices without suppressing them or editing vendored sources."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifact
