@@ -563,14 +563,14 @@ replace_once(
 session = "app/src/main/java/dev/kryvanta/trilith/SessionOverlay.kt"
 replace_once(
     session,
-    """            "Status" to phase,
-            "CPU" to "${if (stats.size > 1) stats[1] else config.cpus()} active",
-            "Translated blocks" to "${if (stats.isNotEmpty()) stats[0] else 0}",""",
-    """            "Status" to phase,
-            "CPU requested" to "${config.cpus()} vCPU",
-            "CPU active" to "${if (stats.size > 1) stats[1] else "unknown"}",
-            "RAM requested" to "${config.ramMb()} MB",
-            "Translated blocks" to "${if (stats.isNotEmpty()) stats[0] else 0}",""",
+    """            "Trạng thái" to phase,
+            "CPU" to "${if (stats.size > 1) stats[1] else config.cpus()} đang hoạt động",
+            "Khối mã đã biên dịch" to "${if (stats.isNotEmpty()) stats[0] else 0}",""",
+    """            "Trạng thái" to phase,
+            "CPU yêu cầu" to "${config.cpus()} vCPU",
+            "CPU đang hoạt động" to "${if (stats.size > 1) stats[1] else "unknown"}",
+            "RAM yêu cầu" to "${config.ramMb()} MB",
+            "Khối mã đã biên dịch" to "${if (stats.isNotEmpty()) stats[0] else 0}",""",
 )
 
 # Source-level acceptance checks: guest RAM is 6144 MB; restore RAM is a separate DFU-only cap.
@@ -597,7 +597,7 @@ checks = {
     "fullscreen fill/crop rendering": "maxOf(containerW / gw, containerH / gh)" in main_source,
     "soft keyboard forced with hardware keyboard attached": "InputMethodManager.SHOW_FORCED" in main_source,
     "explicit on-screen keyboard control": '"Show on-screen keyboard"' in main_source,
-    "VM CPU/RAM visible in Details": '"RAM requested" to "${config.ramMb()} MB"' in (root / "app/src/main/java/dev/kryvanta/trilith/SessionOverlay.kt").read_text(encoding="utf-8"),
+    "VM CPU/RAM visible in Details": '"RAM yêu cầu" to "${config.ramMb()} MB"' in (root / "app/src/main/java/dev/kryvanta/trilith/SessionOverlay.kt").read_text(encoding="utf-8"),
     "external display fullscreen Presentation": "Theme_DeviceDefault_NoActionBar_Fullscreen" in presentation_source,
     "physical Android keyboard reaches Activity": "e.device?.isVirtual == false" in main_source and "Keys.fromEvent(e)" in main_source,
     "hardware keyboard scan-code mapping": "if (e.scanCode in 1..255) return e.scanCode" in keys_source,
