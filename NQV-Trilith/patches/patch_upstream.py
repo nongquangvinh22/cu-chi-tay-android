@@ -32,8 +32,8 @@ def replace_block_once(relative_path: str, old: str, new: str) -> None:
 # pins AGP 8.7.3 / KGP 2.0.21. Gradle 8.9 is the minimum required by AGP 8.7.
 replace_once(
     "gradle/wrapper/gradle-wrapper.properties",
-    r"distributionUrl=https\\://services.gradle.org/distributions/gradle-9.7.1-bin.zip",
-    r"distributionUrl=https\\://services.gradle.org/distributions/gradle-8.9-bin.zip",
+    r"distributionUrl=https\://services.gradle.org/distributions/gradle-9.7.1-bin.zip",
+    r"distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-bin.zip",
 )
 
 # Keep the Kotlin/NDK namespace intact for JNI symbols; only give the installed
